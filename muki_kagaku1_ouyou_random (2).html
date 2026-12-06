@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17324d"><title>無機化学①｜応用ランダムクイズ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#182532;font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;line-height:1.6}
+header{background:#17324d;color:#fff;padding:22px max(16px,calc((100% - 780px)/2))}h1{font-size:1.5rem;margin:0}header p{margin:5px 0 0;color:#dce8f0}
+main{max-width:780px;margin:auto;padding:18px 14px 35px}.panel{background:#fff;border:1px solid #dce4ea;border-radius:15px;padding:18px;margin-bottom:15px;box-shadow:0 3px 12px #18344a08}
+.settings{display:grid;grid-template-columns:1fr 1fr;gap:12px}.catbar{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 12px;margin-bottom:12px;scrollbar-width:thin}.catbtn{white-space:nowrap;flex:0 0 auto;border:1px solid #cbd7e0;background:#f7f9fb;color:#29445a;padding:9px 14px;border-radius:999px}.catbtn.active{background:#27648a;color:#fff;border-color:#27648a}.category-label{font-weight:700;margin:0 0 8px}label{display:block;font-weight:650;margin-bottom:5px}select,input{width:100%;font:inherit;padding:11px;border:1px solid #bac8d2;border-radius:10px;background:white;color:#182532}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:11px 15px;cursor:pointer}button:disabled{opacity:.45;cursor:default}.primary{background:#27648a;color:white}.secondary{background:#e8eef3;color:#17324d}
+.start{width:100%;margin-top:14px}.muted{color:#617181;font-size:.88rem}.stats{margin-top:12px;color:#617181;font-size:.9rem}
+.top{display:flex;justify-content:space-between;color:#617181;font-size:.9rem}.bar{height:8px;background:#e8eef3;border-radius:20px;overflow:hidden;margin:10px 0 18px}.bar div{height:100%;background:#3d8cba;width:0}
+h2{font-size:1.18rem;line-height:1.55}.kind{display:inline-block;background:#eaf1f6;color:#31536b;border-radius:99px;padding:3px 9px;font-size:.78rem}
+.choice{display:block;width:100%;text-align:left;margin:9px 0;background:#f7f9fb;border:1px solid #dce4ea;color:#182532}.choice.correct{background:#effaf4;border:2px solid #18794e}.choice.wrong{background:#fff2f0;border:2px solid #b42318}
+.answerrow{display:flex;gap:9px}.answerrow input{flex:1;min-width:0}.feedback{padding:13px;border-radius:11px;margin-top:13px}.good{background:#effaf4;color:#125c3b}.bad{background:#fff2f0;color:#8f1d16}.explain{margin-top:5px;font-size:.94rem}.actions{display:flex;gap:9px;margin-top:16px}.actions button{flex:1}.hidden{display:none!important}.center{text-align:center;padding:12px 0}.score{font-size:1.8rem;font-weight:800;color:#17324d}
+footer{max-width:780px;margin:auto;padding:0 14px 25px;color:#617181;font-size:.8rem}
+@media(max-width:520px){.settings{grid-template-columns:1fr}.actions{flex-direction:column}.answerrow{flex-direction:column}}
+</style>
+</head>
+<body>
+<header><h1>無機化学①｜応用クイズ</h1><p>反応式・製法・性質を組み合わせて解くランダム問題集</p></header>
+<main>
+<section class="panel" id="setup">
+<p class="category-label">単元を選択</p><div class="catbar" id="categoryButtons" aria-label="単元選択"></div>
+<div class="settings">
+<div class="hidden"><label for="category">出題範囲</label><select id="category">
+<option value="all">全範囲</option><option>気体・金属結晶</option><option>ハロゲン</option><option>酸素・酸化物</option><option>硫黄・硫酸</option><option>窒素・硝酸</option><option>リン</option>
+</select></div>
+<div><label for="count">問題数</label><select id="count"><option>10</option><option>20</option><option>30</option><option selected>40</option><option>50</option><option value="all">全問</option></select></div>
+<div><label for="mode">問題形式</label><select id="mode"><option value="mix">選択＋入力（おすすめ）</option><option value="choice">選択問題のみ</option><option value="input">入力問題のみ</option></select></div>
+<div><label for="level">出題順</label><select id="level"><option value="random">完全ランダム</option><option value="inputfirst">入力問題を先に出題</option></select></div>
+</div>
+<p class="muted">入力問題は、化学式・反応式・用語をキーボードで答える形式。空白や下付き数字の違いは一部自動で調整するよ。</p>
+<button class="primary start" id="start">クイズを始める</button>
+<div class="stats">登録問題：<b id="total">0</b>問（難しめ中心）　｜　今回の間違い：<b id="missCount">0</b>問</div>
+</section>
+<section class="panel hidden" id="quiz">
+<div class="top"><span id="cat"></span><span id="num"></span></div><div class="bar"><div id="progress"></div></div>
+<span class="kind" id="kind"></span><h2 id="question"></h2>
+<div id="choices"></div>
+<div id="inputArea" class="hidden"><div class="answerrow"><input id="typed" autocomplete="off" placeholder="答えを入力"><button class="primary" id="submit">回答する</button></div><p class="muted" id="hint"></p></div>
+<div id="feedback" class="feedback hidden" aria-live="polite"></div>
+<div class="actions"><button class="secondary" id="quit">設定に戻る</button><button class="primary" id="next" disabled>次の問題</button></div>
+</section>
+<section class="panel hidden" id="result">
+<div class="center"><span class="kind">テスト結果</span><h2>おつかれさま！</h2><div class="score" id="score"></div><p id="resultText"></p></div>
+<div class="actions"><button class="primary" id="retry">同じ設定でもう一度</button><button class="secondary" id="review">間違えた問題だけ</button><button class="secondary" id="back">設定に戻る</button></div>
+</section>
+</main>
+<footer>※添付ノートの記載内容を中心に、反応式・工業的製法・性質の組合せを問う問題を増やしています。入力問題は化学式の表記ゆれを一部許容します。学校の授業・教科書での表記を優先してください。</footer>
+<script>
+let bank = [
+{c:"気体・金属結晶",t:"choice",q:"電気陰性度が最も大きい元素は？",o:["フッ素 F","酸素 O","塩素 Cl","窒素 N"],a:0,e:"電気陰性度はフッ素が最大。希ガスは通常、高校化学では電気陰性度を定義しない扱い。"},
+{c:"気体・金属結晶",t:"input",q:"金属結晶をつくる結びつきを何という？",a:["金属結合"],h:"「〇〇結合」の形で入力",e:"金属陽イオンと自由電子による結合を金属結合という。"},
+{c:"気体・金属結晶",t:"choice",q:"金属結晶が電気を通しやすい主な理由は？",o:["自由電子が移動できるから","分子が水に溶けるから","陽イオンが蒸発するから","共有結合が切れるから"],a:0,e:"金属中の自由電子が移動できるため、電気をよく通す。"},
+{c:"気体・金属結晶",t:"input",q:"アンモニアの工業的製法を何という？",a:["ハーバーボッシュ法","ハーバー・ボッシュ法","ハーバーボッシュ"],h:"人名を含む製法名",e:"窒素と水素からアンモニアを合成する方法。"},
+{c:"気体・金属結晶",t:"input",q:"アンモニアの化学式は？",a:["NH3"],h:"元素記号と数字で入力",e:"アンモニアは NH₃。"},
+{c:"気体・金属結晶",t:"input",q:"アンモニア合成の反応式を入力（→は=でも可）",a:["N2+3H2=2NH3","N2+3H2→2NH3"],h:"係数も含めて入力",e:"N₂ + 3H₂ ⇄ 2NH₃。"},
+{c:"気体・金属結晶",t:"choice",q:"アンモニア水は何性？",o:["酸性","中性","塩基性","必ず強酸性"],a:2,e:"アンモニアは水と反応してOH⁻を生じるため塩基性。"},
+{c:"気体・金属結晶",t:"input",q:"アンモニアの水溶液に赤色リトマス紙を入れると何色になる？",a:["青色","青"],h:"色を入力",e:"塩基性なので赤色リトマス紙は青色になる。"},
+{c:"ハロゲン",t:"choice",q:"ハロゲン単体のうち、酸化力が最も強いのは？",o:["F₂","Cl₂","Br₂","I₂"],a:0,e:"酸化力は F₂ > Cl₂ > Br₂ > I₂ の順に弱くなる。"},
+{c:"ハロゲン",t:"input",q:"常温・常圧で液体のハロゲン単体は？",a:["臭素","Br2","臭素Br2"],h:"元素名または化学式",e:"臭素 Br₂ は赤褐色の液体。"},
+{c:"ハロゲン",t:"choice",q:"常温・常圧で赤褐色の液体である単体は？",o:["フッ素","塩素","臭素","ヨウ素"],a:2,e:"臭素は赤褐色の液体。フッ素・塩素は気体、ヨウ素は固体。"},
+{c:"ハロゲン",t:"input",q:"フッ素の化学式は？",a:["F2"],h:"元素記号＋数字",e:"フッ素の単体は F₂。"},
+{c:"ハロゲン",t:"input",q:"塩素の化学式は？",a:["Cl2"],h:"元素記号＋数字",e:"塩素の単体は Cl₂。"},
+{c:"ハロゲン",t:"input",q:"臭素の化学式は？",a:["Br2"],h:"元素記号＋数字",e:"臭素の単体は Br₂。"},
+{c:"ハロゲン",t:"input",q:"ヨウ素の化学式は？",a:["I2"],h:"元素記号＋数字",e:"ヨウ素の単体は I₂。"},
+{c:"ハロゲン",t:"choice",q:"Ag⁺と反応して黄色の沈殿を生じるハロゲン化物イオンは？",o:["Cl⁻","Br⁻","I⁻","F⁻"],a:2,e:"AgI は黄色。AgCl は白色、AgBr は淡黄色。AgF は水に溶けやすい。"},
+{c:"ハロゲン",t:"input",q:"塩化銀 AgCl の沈殿の色は？",a:["白色","白"],h:"色を入力",e:"AgCl は白色沈殿。"},
+{c:"ハロゲン",t:"input",q:"臭化銀 AgBr の沈殿の色は？",a:["淡黄色","クリーム色","薄黄色"],h:"色を入力",e:"AgBr は淡黄色（クリーム色）の沈殿。"},
+{c:"ハロゲン",t:"input",q:"ヨウ化銀 AgI の沈殿の色は？",a:["黄色"],h:"色を入力",e:"AgI は黄色沈殿。"},
+{c:"ハロゲン",t:"input",q:"塩素を水に溶かしたときにできる酸を2つ答えて（「と」でつなぐ）",a:["塩酸と次亜塩素酸","次亜塩素酸と塩酸"],h:"2種類の酸の名称",e:"Cl₂ + H₂O ⇄ HCl + HClO。塩酸と次亜塩素酸が生じる。"},
+{c:"ハロゲン",t:"input",q:"塩素と水の反応で生じ、漂白作用をもつ酸は？",a:["次亜塩素酸"],h:"〇〇塩素酸",e:"次亜塩素酸 HClO に漂白作用がある。"},
+{c:"ハロゲン",t:"choice",q:"HFについて正しいものは？",o:["水溶液は弱酸","水溶液は強酸","水に全く溶けない","必ず中性"],a:0,e:"HFは弱酸。HCl、HBr、HIは強酸。"},
+{c:"ハロゲン",t:"input",q:"ハロゲン化水素のうち、弱酸なのは？",a:["HF","フッ化水素"],h:"化学式または名称",e:"HFだけが弱酸で、HCl・HBr・HIは強酸。"},
+{c:"ハロゲン",t:"input",q:"銀イオンと塩化物イオンからできる沈殿の化学式は？",a:["AgCl"],h:"化学式で入力",e:"Ag⁺ + Cl⁻ → AgCl。"},
+{c:"酸素・酸化物",t:"input",q:"酸素の化学式は？",a:["O2"],h:"単体の化学式",e:"酸素の単体は O₂。"},
+{c:"酸素・酸化物",t:"input",q:"オゾンの化学式は？",a:["O3"],h:"単体の化学式",e:"オゾンは O₃。"},
+{c:"酸素・酸化物",t:"input",q:"過酸化水素の化学式は？",a:["H2O2"],h:"化学式で入力",e:"過酸化水素は H₂O₂。"},
+{c:"酸素・酸化物",t:"input",q:"過酸化水素の分解でできる液体は？",a:["水","H2O"],h:"名称または化学式",e:"2H₂O₂ → 2H₂O + O₂。水と酸素が生じる。"},
+{c:"酸素・酸化物",t:"input",q:"過酸化水素の分解で発生する気体は？",a:["酸素","O2"],h:"名称または化学式",e:"過酸化水素の分解で酸素が発生する。"},
+{c:"酸素・酸化物",t:"choice",q:"水に溶けて酸性を示す酸化物は？",o:["Na₂O","CaO","SO₃","MgO"],a:2,e:"SO₃ + H₂O → H₂SO₄。"},
+{c:"酸素・酸化物",t:"input",q:"三酸化硫黄 SO₃ が水と反応してできる物質は？",a:["硫酸","H2SO4"],h:"名称または化学式",e:"SO₃ + H₂O → H₂SO₄。"},
+{c:"酸素・酸化物",t:"choice",q:"塩基性酸化物の例は？",o:["CO₂","SO₂","CaO","SiO₂"],a:2,e:"CaOは塩基性酸化物。水と反応してCa(OH)₂を生じる。"},
+{c:"酸素・酸化物",t:"input",q:"酸化カルシウムの化学式は？",a:["CaO"],h:"化学式で入力",e:"酸化カルシウムは CaO。"},
+{c:"酸素・酸化物",t:"input",q:"酸化アルミニウムの化学式は？",a:["Al2O3"],h:"化学式で入力",e:"酸化アルミニウムは Al₂O₃。"},
+{c:"酸素・酸化物",t:"choice",q:"両性酸化物に分類されるものは？",o:["Al₂O₃","CO₂","SO₃","Na₂O"],a:0,e:"Al₂O₃やZnOは酸とも塩基とも反応する両性酸化物。"},
+{c:"酸素・酸化物",t:"input",q:"二酸化炭素の化学式は？",a:["CO2"],h:"化学式で入力",e:"二酸化炭素は CO₂。"},
+{c:"酸素・酸化物",t:"input",q:"二酸化硫黄の化学式は？",a:["SO2"],h:"化学式で入力",e:"二酸化硫黄は SO₂。"},
+{c:"硫黄・硫酸",t:"input",q:"硫化水素の化学式は？",a:["H2S"],h:"化学式で入力",e:"硫化水素は H₂S。"},
+{c:"硫黄・硫酸",t:"choice",q:"硫化水素 H₂S の特徴は？",o:["無色・有毒・腐卵臭","赤褐色で甘い香り","無臭で無害","青色で刺激臭"],a:0,e:"H₂Sは無色で有毒な気体。においで安全確認してはいけない。"},
+{c:"硫黄・硫酸",t:"input",q:"硫化水素のにおいは何に例えられる？",a:["腐卵臭","卵の腐ったにおい","腐った卵のにおい"],h:"〇〇臭",e:"硫化水素は腐卵臭がある。ただし、においで安全確認してはいけない。"},
+{c:"硫黄・硫酸",t:"input",q:"硫黄の化学式は？",a:["S"],h:"元素記号",e:"硫黄の元素記号は S。"},
+{c:"硫黄・硫酸",t:"input",q:"二酸化硫黄の水溶液が示す性質は？",a:["酸性"],h:"酸性・塩基性・中性から",e:"SO₂は水に溶けて亜硫酸を生じ、酸性を示す。"},
+{c:"硫黄・硫酸",t:"input",q:"二酸化硫黄 SO₂ が水に溶けてできる酸は？",a:["亜硫酸","H2SO3"],h:"名称または化学式",e:"SO₂ + H₂O ⇄ H₂SO₃。"},
+{c:"硫黄・硫酸",t:"input",q:"硫酸の化学式は？",a:["H2SO4"],h:"化学式で入力",e:"硫酸は H₂SO₄。"},
+{c:"硫黄・硫酸",t:"input",q:"硫酸の工業的製法を何という？",a:["接触法"],h:"〇〇法",e:"硫黄などからSO₂をつくり、SO₃へ酸化して硫酸を製造する接触法。"},
+{c:"硫黄・硫酸",t:"choice",q:"濃硫酸の代表的な性質は？",o:["強い脱水作用","強い揮発性","常に中性","水に溶けない"],a:0,e:"濃硫酸には強い脱水作用があり、条件によって酸化作用も示す。"},
+{c:"硫黄・硫酸",t:"input",q:"濃硫酸が水分を取り去るはたらきを何という？",a:["脱水作用"],h:"〇〇作用",e:"濃硫酸の代表的性質の一つが脱水作用。"},
+{c:"硫黄・硫酸",t:"input",q:"FeSに希硫酸を加えると発生する気体は？",a:["硫化水素","H2S"],h:"名称または化学式",e:"FeS + H₂SO₄ → FeSO₄ + H₂S。"},
+{c:"硫黄・硫酸",t:"input",q:"FeSと希硫酸の反応でできる塩の化学式は？",a:["FeSO4"],h:"化学式で入力",e:"FeS + H₂SO₄ → FeSO₄ + H₂S。"},
+{c:"硫黄・硫酸",t:"input",q:"FeSと希硫酸の反応式を入力（→は=でも可）",a:["FeS+H2SO4=FeSO4+H2S","FeS+H2SO4→FeSO4+H2S"],h:"係数も含めて入力",e:"FeS + H₂SO₄ → FeSO₄ + H₂S。希硫酸を使う点に注意。"},
+{c:"窒素・硝酸",t:"input",q:"窒素の化学式は？",a:["N2"],h:"単体の化学式",e:"窒素の単体は N₂。"},
+{c:"窒素・硝酸",t:"input",q:"一酸化窒素の化学式は？",a:["NO"],h:"化学式で入力",e:"一酸化窒素は NO。"},
+{c:"窒素・硝酸",t:"choice",q:"一酸化窒素 NO の色は？",o:["無色","赤褐色","黄色","紫色"],a:0,e:"NOは無色。空気中で酸化されると赤褐色のNO₂になる。"},
+{c:"窒素・硝酸",t:"input",q:"二酸化窒素の化学式は？",a:["NO2"],h:"化学式で入力",e:"二酸化窒素は NO₂。"},
+{c:"窒素・硝酸",t:"choice",q:"二酸化窒素 NO₂ の色は？",o:["無色","赤褐色","白色","黒色"],a:1,e:"NO₂は赤褐色の有毒な気体。"},
+{c:"窒素・硝酸",t:"input",q:"硝酸の化学式は？",a:["HNO3"],h:"化学式で入力",e:"硝酸は HNO₃。"},
+{c:"窒素・硝酸",t:"input",q:"硝酸の工業的製法を何という？",a:["オストワルト法","オストワルト"],h:"人名を含む〇〇法",e:"アンモニアを酸化して硝酸を製造するオストワルト法。"},
+{c:"窒素・硝酸",t:"input",q:"アンモニア NH₃ と塩化水素 HCl の反応でできる物質は？",a:["塩化アンモニウム","NH4Cl"],h:"名称または化学式",e:"NH₃ + HCl → NH₄Cl。白煙として観察される。"},
+{c:"窒素・硝酸",t:"input",q:"アンモニアと塩化水素の反応で見られる白い煙の正体は？",a:["塩化アンモニウム","NH4Cl"],h:"名称または化学式",e:"固体の塩化アンモニウムが細かい粒子となって白煙に見える。"},
+{c:"窒素・硝酸",t:"input",q:"アンモニアと塩化水素の反応式を入力",a:["NH3+HCl=NH4Cl","NH3+HCl→NH4Cl"],h:"係数も含めて入力",e:"NH₃ + HCl → NH₄Cl。"},
+{c:"リン",t:"input",q:"リンの元素記号は？",a:["P"],h:"元素記号1文字",e:"リンの元素記号は P。"},
+{c:"リン",t:"choice",q:"黄リン（白リン）の保存方法は？",o:["水中に保存","空気中に放置","高温で保存","乾燥した紙に包む"],a:0,e:"黄リンは発火しやすいため水中に保存する。"},
+{c:"リン",t:"input",q:"リンの代表的な同素体を2つ答えて（「と」でつなぐ）",a:["黄リンと赤リン","赤リンと黄リン","白リンと赤リン","赤リンと白リン"],h:"色を使った名称2つ",e:"リンの代表的な同素体は黄リン（白リン）と赤リン。"},
+{c:"リン",t:"input",q:"黄リンは別名何リンとも呼ばれる？",a:["白リン"],h:"〇リン",e:"黄リンは白リンとも呼ばれる。"},
+{c:"リン",t:"input",q:"リン酸の化学式は？",a:["H3PO4"],h:"化学式で入力",e:"リン酸は H₃PO₄。"},
+{c:"リン",t:"input",q:"赤リンの用途として知られているものは？",a:["マッチの側薬","マッチ"],h:"日用品の例",e:"赤リンはマッチの側薬などに利用される。"}
+
+,{c:"気体・金属結晶",t:"choice",q:"アンモニアの工業的製法（ハーバー・ボッシュ法）として正しい組合せは？",o:["N₂とH₂を反応させ、Feを触媒としてNH₃を合成","N₂とO₂を反応させ、Ptを触媒としてNOを合成","NH₃とO₂を反応させ、V₂O₅を触媒としてNO₂を合成","N₂とH₂Oを反応させ、Niを触媒としてNH₃を合成"],a:0,e:"ノートでは N₂ + 3H₂ ⇄ 2NH₃ と整理されている。"}
+,{c:"気体・金属結晶",t:"choice",q:"アンモニアの工業的製法の反応式として正しいものは？",o:["N₂ + 3H₂ ⇄ 2NH₃","N₂ + O₂ → 2NO","4NH₃ + 5O₂ → 4NO + 6H₂O","2NH₃ + 3O₂ → N₂ + 3H₂O"],a:0,e:"ハーバー・ボッシュ法。窒素と水素からアンモニアを合成する。"}
+,{c:"気体・金属結晶",t:"choice",q:"アンモニアを水に溶かしたときの反応式として正しいものは？",o:["NH₃ + H₂O ⇄ NH₄⁺ + OH⁻","NH₃ + HCl → NH₄Cl","NH₃ + O₂ → NO + H₂O","N₂ + 3H₂ → 2NH₃"],a:0,e:"アンモニア水が塩基性を示す理由を表す反応式。"}
+,{c:"気体・金属結晶",t:"input",q:"アンモニア水中で生じる陽イオンの化学式を入力",a:["NH4+"],h:"アンモニアが水からH⁺を受け取った粒子",e:"NH₃ + H₂O ⇄ NH₄⁺ + OH⁻ より NH₄⁺。"}
+,{c:"気体・金属結晶",t:"choice",q:"アンモニアと塩化水素が接触したときに生じる白煙の反応式は？",o:["NH₃ + HCl → NH₄Cl","NH₃ + H₂O ⇄ NH₄⁺ + OH⁻","N₂ + 3H₂ ⇄ 2NH₃","2NH₄Cl → 2NH₃ + Cl₂ + H₂"],a:0,e:"塩化アンモニウムの微粒子が白煙として見える。"}
+,{c:"ハロゲン",t:"choice",q:"塩素を水に溶かしたときの反応式として正しいものは？",o:["Cl₂ + H₂O ⇄ HCl + HClO","Cl₂ + 2NaOH → NaCl + NaClO + H₂O","2KI + Cl₂ → I₂ + 2KCl","H₂ + Cl₂ → 2HCl"],a:0,e:"塩酸と次亜塩素酸が生じる。次亜塩素酸が漂白作用を示す。"}
+,{c:"ハロゲン",t:"choice",q:"塩素がヨウ化カリウム水溶液に作用したときの反応式は？",o:["2KI + Cl₂ → I₂ + 2KCl","2KCl + I₂ → Cl₂ + 2KI","KI + Cl₂ → KCl₂ + I","2KI + Br₂ → I₂ + 2KBr"],a:0,e:"塩素はヨウ素より酸化力が強く、ヨウ化物イオンを酸化する。"}
+,{c:"ハロゲン",t:"choice",q:"ハロゲン単体の酸化力の大小関係として正しいものは？",o:["F₂ > Cl₂ > Br₂ > I₂","I₂ > Br₂ > Cl₂ > F₂","Cl₂ > F₂ > I₂ > Br₂","Br₂ > I₂ > F₂ > Cl₂"],a:0,e:"ノートの順序は F₂ > Cl₂ > Br₂ > I₂。"}
+,{c:"ハロゲン",t:"choice",q:"ハロゲン化水素のうち、水溶液が弱酸なのはどれ？",o:["HF","HCl","HBr","HI"],a:0,e:"ノートではHFは弱酸、HCl・HBr・HIは強酸と整理されている。"}
+,{c:"ハロゲン",t:"choice",q:"銀イオンを含む水溶液にCl⁻、Br⁻、I⁻を加えたとき、沈殿の色の組合せとして正しいものは？",o:["AgCl：白色、AgBr：淡黄色、AgI：黄色","AgCl：黄色、AgBr：白色、AgI：淡黄色","AgCl：淡黄色、AgBr：黄色、AgI：白色","すべて白色"],a:0,e:"ノートの沈殿の色の整理に対応。"}
+,{c:"酸素・酸化物",t:"choice",q:"過酸化水素の分解反応式として正しいものは？",o:["2H₂O₂ → 2H₂O + O₂","H₂O₂ → H₂ + O₂","2H₂O + O₂ → 2H₂O₂","2H₂O₂ → 2H₂ + 2O₂"],a:0,e:"過酸化水素は分解して水と酸素を生じる。"}
+,{c:"酸素・酸化物",t:"choice",q:"塩素酸カリウムの熱分解の反応式として正しいものは？",o:["2KClO₃ → 2KCl + 3O₂","KClO₃ → KCl + O₂","2KCl + 3O₂ → 2KClO₃","2KClO₃ → K₂O + Cl₂ + 2O₂"],a:0,e:"ノートにある酸素の製法。係数まで確認しよう。"}
+,{c:"酸素・酸化物",t:"choice",q:"水と反応して塩基性を示す水溶液を生じる酸化物の組合せは？",o:["Na₂O、CaO","SO₂、SO₃","CO₂、P₄O₁₀","NO、NO₂"],a:0,e:"Na₂OやCaOは水と反応して塩基性の水溶液を生じる。"}
+,{c:"酸素・酸化物",t:"choice",q:"酸性酸化物と水の反応の組合せとして正しいものは？",o:["SO₃ + H₂O → H₂SO₄","CaO + H₂O → H₂SO₄","Na₂O + H₂O → HNO₃","Al₂O₃ + H₂O → HCl"],a:0,e:"SO₃は水と反応して硫酸を生じる。"}
+,{c:"酸素・酸化物",t:"choice",q:"両性酸化物に関する説明として正しいものは？",o:["酸とも塩基とも反応する酸化物","水に溶けると必ず中性になる酸化物","酸とだけ反応する酸化物","塩基とだけ反応する酸化物"],a:0,e:"ノートではAl₂O₃などを両性酸化物として扱っている。"}
+,{c:"酸素・酸化物",t:"choice",q:"金属元素の酸化物について、ノートの説明に合うものは？",o:["多くは塩基性または両性を示す","すべて酸性を示す","すべて水に溶ける","すべて中性である"],a:0,e:"金属元素の酸化物は塩基性・両性のものが多い。"}
+,{c:"硫黄・硫酸",t:"choice",q:"硫黄を燃焼させて二酸化硫黄を得る反応式は？",o:["S + O₂ → SO₂","2S + O₂ → 2SO₃","S + H₂O → H₂SO₄","SO₂ + O₂ → S"],a:0,e:"硫酸の接触法の出発段階にあたる反応。"}
+,{c:"硫黄・硫酸",t:"choice",q:"接触法で二酸化硫黄を三酸化硫黄にする反応式は？",o:["2SO₂ + O₂ ⇄ 2SO₃","SO₂ + H₂O → H₂SO₄","SO₃ + H₂ → SO₂ + H₂O","S + O₂ → SO₃"],a:0,e:"接触法の中心となる酸化反応。"}
+,{c:"硫黄・硫酸",t:"choice",q:"接触法で三酸化硫黄から硫酸を得る反応式は？",o:["SO₃ + H₂O → H₂SO₄","SO₂ + H₂O → H₂SO₄","H₂SO₄ → SO₃ + H₂","S + H₂O → H₂SO₄"],a:0,e:"SO₃を水と反応させると硫酸が生じる。"}
+,{c:"硫黄・硫酸",t:"choice",q:"硫酸の工業的製法と、その中心的な反応の組合せとして正しいものは？",o:["接触法：2SO₂ + O₂ ⇄ 2SO₃","オストワルト法：2SO₂ + O₂ ⇄ 2SO₃","ハーバー・ボッシュ法：S + O₂ → SO₂","接触法：N₂ + 3H₂ ⇄ 2NH₃"],a:0,e:"硫酸は接触法で製造する。"}
+,{c:"硫黄・硫酸",t:"choice",q:"二酸化硫黄が水に溶けたときに生じる酸は？",o:["H₂SO₃","H₂SO₄","HNO₃","H₃PO₄"],a:0,e:"SO₂ + H₂O ⇄ H₂SO₃。亜硫酸が生じる。"}
+,{c:"硫黄・硫酸",t:"choice",q:"二酸化硫黄の漂白作用について正しい説明は？",o:["還元作用による","酸化作用による","脱水作用による","中和作用による"],a:0,e:"ノートではSO₂の漂白作用を還元作用として整理している。"}
+,{c:"硫黄・硫酸",t:"choice",q:"硫化水素と二酸化硫黄が反応して単体硫黄を生じる反応式は？",o:["2H₂S + SO₂ → 3S + 2H₂O","H₂S + SO₂ → H₂SO₄","H₂S + O₂ → SO₂ + H₂O","2H₂S + SO₂ → 2S + H₂O"],a:0,e:"ノートにある硫黄の生成反応。係数を含めて覚える。"}
+,{c:"硫黄・硫酸",t:"choice",q:"FeSに希硫酸を加えたときの反応式として正しいものは？",o:["FeS + H₂SO₄ → FeSO₄ + H₂S","FeS + H₂SO₄ → Fe₂(SO₄)₃ + H₂","FeS + H₂O → FeO + H₂S","FeS + 2HCl → FeCl₂ + SO₂"],a:0,e:"希硫酸との反応で硫化水素が発生し、硫酸鉄(II)ができる。"}
+,{c:"硫黄・硫酸",t:"choice",q:"濃硫酸の性質として、ノートに記載されているものの組合せは？",o:["強い脱水作用・酸化作用","強い還元作用・揮発性","中性・強い還元作用","強い塩基性・脱水作用"],a:0,e:"濃硫酸は強い脱水作用をもち、酸化作用も示す。"}
+,{c:"硫黄・硫酸",t:"input",q:"硫黄を燃焼させて生じる気体から硫酸を製造する工業的方法を入力",a:["接触法"],h:"〇〇法",e:"硫酸の工業的製法は接触法。"}
+,{c:"硫黄・硫酸",t:"input",q:"二酸化硫黄から三酸化硫黄を生じる接触法の反応式を入力（→または⇄）",a:["2SO2+O2=2SO3","2SO2+O2⇄2SO3","2SO2+O2→2SO3"],h:"係数も入力。触媒名は不要",e:"2SO₂ + O₂ ⇄ 2SO₃。"}
+,{c:"硫黄・硫酸",t:"input",q:"硫化水素と二酸化硫黄から単体硫黄を生じる反応式を入力",a:["2H2S+SO2=3S+2H2O","2H2S+SO2→3S+2H2O"],h:"係数まで正確に",e:"2H₂S + SO₂ → 3S + 2H₂O。"}
+,{c:"窒素・硝酸",t:"choice",q:"オストワルト法の第1段階で、アンモニアから生じる物質は？",o:["一酸化窒素 NO","二酸化窒素 NO₂","硝酸 HNO₃","窒素 N₂"],a:0,e:"4NH₃ + 5O₂ → 4NO + 6H₂O。"}
+,{c:"窒素・硝酸",t:"choice",q:"オストワルト法の第1段階の反応式として正しいものは？",o:["4NH₃ + 5O₂ → 4NO + 6H₂O","2NO + O₂ → 2NO₂","3NO₂ + H₂O → 2HNO₃ + NO","N₂ + 3H₂ → 2NH₃"],a:0,e:"アンモニアを酸化して一酸化窒素を得る。"}
+,{c:"窒素・硝酸",t:"choice",q:"オストワルト法でNOをNO₂にする反応式は？",o:["2NO + O₂ → 2NO₂","4NH₃ + 5O₂ → 4NO + 6H₂O","3NO₂ + H₂O → 2HNO₃ + NO","NO₂ + H₂ → NO + H₂O"],a:0,e:"第2段階は一酸化窒素の酸化。"}
+,{c:"窒素・硝酸",t:"choice",q:"オストワルト法で二酸化窒素を水と反応させる段階の反応式は？",o:["3NO₂ + H₂O → 2HNO₃ + NO","2NO + O₂ → 2NO₂","4NH₃ + 5O₂ → 4NO + 6H₂O","NO₂ + H₂O → HNO₂"],a:0,e:"硝酸と一酸化窒素が生じる。"}
+,{c:"窒素・硝酸",t:"choice",q:"硝酸の工業的製法と正しい反応順序は？",o:["オストワルト法：NH₃ → NO → NO₂ → HNO₃","接触法：NH₃ → NO₂ → SO₂ → H₂SO₄","ハーバー・ボッシュ法：N₂ → NO → HNO₃","オストワルト法：N₂ → NH₃ → H₂SO₄"],a:0,e:"ノートの3段階を順番に整理。"}
+,{c:"窒素・硝酸",t:"input",q:"オストワルト法の第1段階の反応式を入力",a:["4NH3+5O2=4NO+6H2O","4NH3+5O2→4NO+6H2O"],h:"係数まで正確に入力",e:"4NH₃ + 5O₂ → 4NO + 6H₂O。"}
+,{c:"窒素・硝酸",t:"input",q:"オストワルト法の第2段階の反応式を入力",a:["2NO+O2=2NO2","2NO+O2→2NO2"],h:"係数まで正確に入力",e:"2NO + O₂ → 2NO₂。"}
+,{c:"窒素・硝酸",t:"input",q:"オストワルト法の第3段階の反応式を入力",a:["3NO2+H2O=2HNO3+NO","3NO2+H2O→2HNO3+NO"],h:"係数まで正確に入力",e:"3NO₂ + H₂O → 2HNO₃ + NO。"}
+,{c:"窒素・硝酸",t:"choice",q:"一酸化窒素NOと二酸化窒素NO₂の説明として正しいものは？",o:["NOは無色で、空気中で酸化されて赤褐色のNO₂になる","NOは赤褐色で、NO₂は無色","どちらも常温で白色固体","NO₂は水と反応しない"],a:0,e:"2NO + O₂ → 2NO₂。"}
+,{c:"リン",t:"choice",q:"リンの同素体に関する説明として正しいものは？",o:["黄リン（白リン）は水中に保存し、赤リンはマッチの側薬に用いる","赤リンは水中に保存し、黄リンはマッチの側薬に用いる","黄リンと赤リンは同じ性質をもつ","リンに同素体は存在しない"],a:0,e:"ノートでは黄リン（白リン）の保存と赤リンの用途が対比されている。"}
+,{c:"リン",t:"choice",q:"リン酸の脱水によって生じる酸化物としてノートに示されているものは？",o:["P₄O₁₀","P₂O₃","PO₂","P₄O₆"],a:0,e:"ノートには4P + 5O₂ → P₄O₁₀ と、P₄O₁₀ + 6H₂O → 4H₃PO₄ が記載されている。"}
+,{c:"リン",t:"choice",q:"リンの燃焼からリン酸を得る反応の流れとして正しいものは？",o:["P → P₄O₁₀ → H₃PO₄","P → PH₃ → H₃PO₄","P → PCl₃ → H₃PO₄","P → P₂O₃ → H₂SO₄"],a:0,e:"リンを燃焼させて酸化物をつくり、水と反応させてリン酸を得る。"}
+,{c:"リン",t:"input",q:"リンの燃焼で生じる酸化物の化学式を入力",a:["P4O10"],h:"PとOを含む化学式",e:"4P + 5O₂ → P₄O₁₀。"}
+,{c:"リン",t:"input",q:"十酸化四リンと水からリン酸を生じる反応式を入力",a:["P4O10+6H2O=4H3PO4","P4O10+6H2O→4H3PO4"],h:"係数も含めて入力",e:"P₄O₁₀ + 6H₂O → 4H₃PO₄。"}
+,{c:"気体・金属結晶",t:"choice",q:"金属結晶の性質とその理由の組合せとして正しいものは？",o:["展性・延性を示す：自由電子を含む金属結合","水に溶けやすい：分子結晶だから","融点が必ず低い：分子間力が弱いから","電気を通さない：電子が局在するから"],a:0,e:"ノートでは金属結晶の性質として展性・延性、電気伝導性などを整理。"}
+,{c:"気体・金属結晶",t:"choice",q:"周期表で同じ周期に属する元素について正しいものは？",o:["電子殻の数が同じ","最外殻電子数が同じ","元素の性質がすべて同じ","原子番号が同じ"],a:0,e:"同じ周期の元素は電子殻の数が同じ。"}
+,{c:"気体・金属結晶",t:"choice",q:"周期表で同じ族に属する元素について正しいものは？",o:["最外殻電子数が同じ（希ガスなど例外的扱いに注意）","電子殻の数が同じ","原子番号が同じ","すべて金属元素である"],a:0,e:"同族元素は最外殻電子の数が共通し、化学的性質が似る。"}
+,{c:"気体・金属結晶",t:"choice",q:"ノートにある電気陰性度の大小関係として正しいものは？",o:["Fが最大","Clが最大","OよりSが大きい","Pが最大"],a:0,e:"電気陰性度はFが最大とノートに記載。"}
+,{c:"酸素・酸化物",t:"choice",q:"過酸化水素の分解と塩素酸カリウムの熱分解に共通して発生する気体は？",o:["酸素","水素","窒素","二酸化硫黄"],a:0,e:"どちらの反応も酸素を発生する。"}
+,{c:"硫黄・硫酸",t:"choice",q:"希硫酸と濃硫酸の性質について、ノートの整理に合うものは？",o:["希硫酸は酸として反応し、濃硫酸は脱水作用・酸化作用も示す","希硫酸は脱水作用のみ、濃硫酸は中性","どちらも酸化作用を示さない","濃硫酸は水に溶けない"],a:0,e:"濃硫酸と希硫酸で性質・反応の違いを整理しておこう。"}
+
+
+,{c:"気体・金属結晶",t:"choice",q:"次の工業的製法の対応で正しいものは？",o:["アンモニア：ハーバー・ボッシュ法／硝酸：オストワルト法／硫酸：接触法","アンモニア：接触法／硝酸：ハーバー・ボッシュ法／硫酸：オストワルト法","アンモニア：オストワルト法／硝酸：接触法／硫酸：ハーバー・ボッシュ法","3つともオストワルト法"],a:0,e:"3つの製法名と生成物を対応させる問題。"}
+,{c:"気体・金属結晶",t:"choice",q:"ハーバー・ボッシュ法で原料となる単体の組合せは？",o:["窒素と水素","窒素と酸素","水素と塩素","硫黄と酸素"],a:0,e:"N₂とH₂からNH₃を合成する。"}
+,{c:"ハロゲン",t:"choice",q:"ハロゲンの単体が水と反応して酸を生じる例として、ノートに示されているものは？",o:["Cl₂ + H₂O ⇄ HCl + HClO","I₂ + H₂O → HI + HIO₃","F₂ + H₂O → HF + H₂SO₄","Br₂ + H₂O → HBr + HNO₃"],a:0,e:"塩素水では塩酸と次亜塩素酸が生じる。"}
+,{c:"ハロゲン",t:"choice",q:"塩素の酸化力を利用した反応として正しいものは？",o:["2KI + Cl₂ → 2KCl + I₂","2KCl + I₂ → 2KI + Cl₂","KI + H₂O → KOH + HI","Cl₂ + NaCl → NaClO"],a:0,e:"塩素がI⁻を酸化し、I₂を遊離させる。"}
+,{c:"酸素・酸化物",t:"choice",q:"酸性酸化物・塩基性酸化物・両性酸化物の組合せとして正しいものは？",o:["SO₃：酸性／CaO：塩基性／Al₂O₃：両性","SO₃：塩基性／CaO：酸性／Al₂O₃：中性","SO₃：両性／CaO：中性／Al₂O₃：酸性","すべて酸性酸化物"],a:0,e:"ノートで扱う酸化物の分類を組み合わせて確認。"}
+,{c:"酸素・酸化物",t:"choice",q:"水と反応して水酸化カルシウムを生じる酸化物は？",o:["CaO","SO₃","CO₂","P₄O₁₀"],a:0,e:"CaO + H₂O → Ca(OH)₂。"}
+,{c:"硫黄・硫酸",t:"choice",q:"接触法の反応を進行順に並べたものは？",o:["S + O₂ → SO₂、2SO₂ + O₂ ⇄ 2SO₃、SO₃ + H₂O → H₂SO₄","SO₃ + H₂O → H₂SO₄、S + O₂ → SO₂、2SO₂ + O₂ ⇄ 2SO₃","2SO₂ + O₂ ⇄ 2SO₃、SO₃ + H₂O → H₂SO₄、S + O₂ → SO₂","S + H₂O → H₂SO₄、SO₂ → S、SO₃ → O₂"],a:0,e:"硫黄を燃焼してSO₂をつくり、酸化してSO₃、水と反応させて硫酸を得る。"}
+,{c:"硫黄・硫酸",t:"choice",q:"濃硫酸の脱水作用と酸化作用の説明として正しいものは？",o:["水分を取り去る作用と、相手を酸化する作用","水を加える作用と、相手を還元する作用","中和する作用と、沈殿をつくる作用","気体を発生させる作用だけ"],a:0,e:"濃硫酸の代表的な性質を区別する。"}
+,{c:"窒素・硝酸",t:"choice",q:"オストワルト法の3段階の中で、水と反応する窒素酸化物は？",o:["二酸化窒素 NO₂","一酸化窒素 NO","窒素 N₂","アンモニア NH₃"],a:0,e:"3NO₂ + H₂O → 2HNO₃ + NO。"}
+,{c:"窒素・硝酸",t:"choice",q:"オストワルト法で最終的に製造する酸は？",o:["硝酸","硫酸","亜硫酸","リン酸"],a:0,e:"アンモニアを酸化して硝酸を製造する。"}
+,{c:"リン",t:"choice",q:"黄リン（白リン）と赤リンの扱いの組合せとして正しいものは？",o:["黄リンは水中保存、赤リンはマッチの側薬に用いる","黄リンはマッチの側薬、赤リンは水中保存","どちらも空気中に開放して保存する","どちらも水に溶かして保存する"],a:0,e:"ノートに記載された保存方法と用途の組合せ。"}
+
+];
+// 基礎的な単純暗記だけの設問を減らし、反応・製法・性質の組合せを中心にする。
+bank = bank.filter(q => !["アンモニアの化学式は？","酸素の化学式は？","オゾンの化学式は？","過酸化水素の化学式は？","酸化カルシウムの化学式は？","酸化アルミニウムの化学式は？","二酸化炭素の化学式は？","二酸化硫黄の化学式は？","硫化水素の化学式は？","硫黄の化学式は？","窒素の化学式は？","一酸化窒素の化学式は？","二酸化窒素の化学式は？","硝酸の化学式は？","リンの元素記号は？","リン酸の化学式は？","フッ素の化学式は？","塩素の化学式は？","臭素の化学式は？","ヨウ素の化学式は？","常温・常圧で液体のハロゲン単体は？","常温・常圧で赤褐色の液体である単体は？","塩化銀 AgCl の沈殿の色は？","臭化銀 AgBr の沈殿の色は？","ヨウ化銀 AgI の沈殿の色は？","硫黄の化学式は？"].includes(q.q));
+const $=id=>document.getElementById(id);let quiz=[],idx=0,score=0,missed=[],current=null,answered=false,last={cat:"all",count:"20",mode:"mix",level:"random"};
+// 上部の横並びボタンで単元を選択
+[...$("category").options].forEach((opt,i)=>{const b=document.createElement("button");b.type="button";b.className="catbtn"+(i===0?" active":"");b.textContent=opt.textContent;b.onclick=()=>{ $("category").value=opt.value;document.querySelectorAll(".catbtn").forEach(x=>x.classList.remove("active"));b.classList.add("active");};$("categoryButtons").appendChild(b)});
+$("total").textContent=bank.length;
+function norm(s){return s.toLowerCase().normalize("NFKC").replace(/[₀₁₂₃₄₅₆₇₈₉]/g,x=>"₀₁₂₃₄₅₆₇₈₉".indexOf(x)).replace(/[\\s　・、。]/g,"").replace(/[⇄→＝]/g,"=").replace(/[()（）]/g,"").replace(/ハーバー・ボッシュ/g,"ハーバーボッシュ").replace(/オストワルト/g,"オストワルト")}
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(review=false){last={cat:$("category").value,count:$("count").value,mode:$("mode").value,level:$("level").value};let pool=review?[...missed]:bank.filter(x=>last.cat==="all"||x.c===last.cat);if(!review&&last.mode!=="mix")pool=pool.filter(x=>x.t===last.mode);if(!review&&last.level==="inputfirst")pool=shuffle(pool.filter(x=>x.t==="input")).concat(shuffle(pool.filter(x=>x.t==="choice")));else pool=shuffle(pool);if(!review&&last.count!=="all")pool=pool.slice(0,+last.count);if(!pool.length){alert("対象の問題がありません。");return}quiz=pool;idx=0;score=0;if(!review)missed=[];$("missCount").textContent=missed.length;$("setup").classList.add("hidden");$("result").classList.add("hidden");$("quiz").classList.remove("hidden");show()}
+function show(){answered=false;current=quiz[idx];$("typed").disabled=false;$("submit").disabled=false;$("cat").textContent=current.c;$("num").textContent=`${idx+1} / ${quiz.length}`;$("progress").style.width=`${idx/quiz.length*100}%`;$("kind").textContent=current.t==="choice"?"選択問題":"入力問題";$("question").textContent=current.q;$("choices").innerHTML="";$("inputArea").classList.toggle("hidden",current.t!=="input");$("feedback").className="feedback hidden";$("next").disabled=true;$("next").textContent=idx===quiz.length-1?"結果を見る":"次の問題";
+if(current.t==="choice"){shuffle(current.o.map((v,i)=>({v,ok:i===current.a}))).forEach((o,i)=>{let b=document.createElement("button");b.className="choice";b.textContent=String.fromCharCode(65+i)+". "+o.v;b.onclick=()=>check(o.ok,o.v);$("choices").appendChild(b)})}else{$("typed").value="";$("hint").textContent=current.h||"答えを入力";$("typed").focus()}}
+function check(ok,given){if(answered)return;answered=true;if(ok)score++;else missed.push(current);$("missCount").textContent=missed.length;if(current.t==="choice"){[...$("choices").children].forEach(b=>{b.disabled=true;let text=b.textContent.slice(3);if(text===current.o[current.a])b.classList.add("correct");else if(text===given)b.classList.add("wrong")})}else{$("submit").disabled=true;$("typed").disabled=true}
+let f=$("feedback");f.className="feedback "+(ok?"good":"bad");let ans=current.t==="choice"?current.o[current.a]:current.a.join(" ／ ");f.innerHTML=`<b>${ok?"正解！":"不正解。正解："+ans}</b><div class="explain">${current.e}</div>`;$("next").disabled=false;$("progress").style.width=`${(idx+1)/quiz.length*100}%`}
+function submit(){let v=$("typed").value.trim();if(!v){$("typed").focus();return}let ok=current.a.some(a=>norm(a)===norm(v));check(ok,v)}
+function finish(){$("quiz").classList.add("hidden");$("result").classList.remove("hidden");$("score").textContent=`${score} / ${quiz.length} 問正解`;$("resultText").textContent=`正答率 ${Math.round(score/quiz.length*100)}%。間違えた問題は ${missed.length} 問。`;$("review").disabled=!missed.length}
+$("start").onclick=()=>start();$("submit").onclick=submit;$("typed").addEventListener("keydown",e=>{if(e.key==="Enter")submit()});$("next").onclick=()=>{if(idx<quiz.length-1){idx++;show()}else finish()};$("quit").onclick=()=>{$("quiz").classList.add("hidden");$("setup").classList.remove("hidden")};$("retry").onclick=()=>{Object.entries(last).forEach(([k,v])=>$(k==="cat"?"category":k==="count"?"count":k==="mode"?"mode":"level").value=v);start()};$("review").onclick=()=>start(true);$("back").onclick=()=>{$("result").classList.add("hidden");$("setup").classList.remove("hidden")};
+</script>
+</body></html>
